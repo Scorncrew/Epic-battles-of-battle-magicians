@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Крутагидон — предпросмотр (починка кликов)</title>
+<style>
+  :root{ --panel:#0f172a; --panel-b:#1e293b; --text:#fff; --muted:#9aa3b2; --c-red:#ff4d6d; --c-green:#22c55e; --c-cyan:#22d3ee; --c-sky:#0ea5e9; }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#090a0e 0%, #0b0f18 60%, #090a0e 100%);color:var(--text);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .container{max-width:1440px;margin:0 auto;padding:22px}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;position:relative;z-index:6}
+  .brand{display:flex;gap:4px;flex-direction:column}
+  .brand-title{font-weight:900;letter-spacing:.02em;font-size:28px}
+  .brand-sub{font-weight:900;letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:#6ee7f5;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+  .panel{background:var(--panel);border:1px solid var(--panel-b);border-radius:14px;padding:14px;position:relative;z-index:2}
+
+  /* Кнопки */
+  .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:9999px;border:none;cursor:pointer;color:#fff;font-weight:800;line-height:1;transition:transform .08s ease, filter .15s ease, box-shadow .15s ease;box-shadow:0 6px 14px rgba(0,0,0,.25);-webkit-appearance:none;appearance:none;background-clip:padding-box;text-decoration:none}
+  .btn:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.2);box-shadow:none}
+  .btn-xs{padding:6px 10px;font-size:14px;border-radius:9999px}
+  .btn-sky{background:linear-gradient(180deg,#38bdf8,#0ea5e9)} .btn-sky:hover{filter:brightness(.95)}
+  .btn-red{background:linear-gradient(180deg,#ff6b81,#ff4d6d)} .btn-red:hover{filter:brightness(.95)}
+  .btn-green{background:linear-gradient(180deg,#34d399,#22c55e)} .btn-green:hover{filter:brightness(.95)}
+  .btn-ghost{background:rgba(255,255,255,.06);border:1px solid #334155;color:#e2e8f0}
+  .btn-cyan{background:linear-gradient(180deg,#67e8f9,#22d3ee)} .btn-cyan:hover{filter:brightness(.95)}
+
+  label{display:block;font-size:12px;color:#cbd5e1;margin:0 0 6px}
+  input,select{width:100%;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:10px 12px}
+  input::placeholder{color:#8aa}
+  .grid{display:grid;gap:12px}
+  .g-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  @media (max-width:900px){.g-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .cards{display:grid;gap:28px;margin-top:20px}
+  @media (min-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  /* Карточка */
+  .card{position:relative;overflow:visible;border:3px solid #2a2f3a;border-radius:16px;background:#0b0f19}
+  .card.dead{filter:grayscale(100%);opacity:.55}
+  .card-body{position:relative;padding:14px;z-index:1}
+  .card-top{position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+  .name{font-weight:900;font-size:22px;text-align:center;text-shadow:0 2px 3px rgba(0,0,0,.6)}
+  .close{position:absolute;right:0;top:-2px;background:transparent;border:0;color:#cbd5e1;cursor:pointer;font-size:22px}
+  .name-row{display:flex;align-items:center;gap:8px}
+  .color-picker{position:relative;z-index:5}
+  .color-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:var(--c,#22c55e);box-shadow:0 0 6px rgba(0,0,0,.5);cursor:pointer}
+  .color-pop{position:absolute;top:22px;left:0;background:#0b1220;border:1px solid #374151;padding:6px 8px;border-radius:9999px;display:flex;gap:8px;row-gap:8px;flex-wrap:wrap;max-width:360px;z-index:50;opacity:0;transform:scale(.95);pointer-events:none;transition:opacity .15s ease, transform .15s ease}
+  .color-picker.open .color-pop{opacity:1;transform:scale(1);pointer-events:auto}
+  .color-opt{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:var(--c);cursor:pointer}
+
+  /* HP-бусины */
+  .hp{margin:6px 10px 4px;font-weight:900;font-size:18px;text-align:center}
+  .hpballs{display:flex;gap:4px;justify-content:center;margin:6px 8px 4px;flex-wrap:wrap}
+  .ball{width:16px;height:16px;border-radius:9999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+  .ball::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--f,0)*1%);background:var(--c,#22c55e);transition:height .25s ease}
+  .ball::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(100% 80% at 50% -10%, rgba(255,255,255,.3), transparent 55%),
+    radial-gradient(80% 80% at 30% 25%, rgba(255,255,255,.15), transparent 45%);
+    mix-blend-mode:screen;opacity:.7;animation:glint 3.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes glint{0%,100%{opacity:.45}50%{opacity:.95}}
+
+  .row{display:grid;gap:8px;margin-top:8px;grid-template-columns:1fr auto}
+  .row-mini{display:grid;gap:6px;margin-top:6px;grid-template-columns:1fr auto}
+  .field{display:flex;gap:8px;padding:0 10px}
+  .mini .field input,.mini .field select{padding:6px 8px;font-size:14px}
+  .muted{color:var(--muted);font-weight:600}
+
+  /* Жетоны */
+  .tokens{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .tokens-line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px}
+  .token{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-weight:900;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2)}
+  .token b{font-weight:900}
+  .token .x{background:transparent;border:0;color:#cbd5e1;cursor:pointer;font-weight:900}
+  .total{display:flex;justify-content:center;align-items:center;gap:8px;margin:6px 0 0;font-weight:900}
+  .details{font-size:12px;color:#cbd5e1;text-align:center}
+  .elem-stack{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 8px 2px}
+  .elem-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);font-size:18px}
+  .elem-badge[data-elem="Порча"]{color:#a78bfa}
+  .elem-badge[data-elem="Мрак"]{color:#e5e7eb}
+  .elem-badge[data-elem="Угар"]{color:#f97316}
+  .elem-badge[data-elem="Кумар"]{color:#60a5fa}
+  .elem-badge[data-elem="Трава"]{color:#22c55e}
+
+  .log h4{margin:0 0 10px}
+  .log ul{list-style:none;margin:0;padding:0}
+  .log li{padding:8px 10px;border-radius:10px;background:#0b0f19;border:1px solid #1f2937;margin-bottom:8px}
+  .v-red{color:var(--c-red)} .v-green{color:var(--c-green)} .v-cyan{color:var(--c-cyan)}
+  .pulse{animation:pulse .45s ease-in-out}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.45}100%{opacity:1}}
+  .logdrawer{position:fixed;left:0;right:0;bottom:0;z-index:70;transform:translateY(100%);transition:transform .28s ease}
+  .logdrawer.open{transform:translateY(0)}
+  .logdrawer .log{max-height:60vh;overflow:auto}
+  .banner{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.5);text-align:center}
+
+  /* Электро-рамка (внутренняя + внешняя) */
+  .card::before, .card::after{content:"";position:absolute;inset:2px;border-radius:12px;pointer-events:none}
+  .card::before{border:2px solid var(--ef-color,#dd8448);filter:url(#turbulent-displace)}
+  .card::after{border:2px solid var(--ef-color,#dd8448);inset:-8px;filter:blur(10px);opacity:.45;box-shadow:0 0 24px var(--ef-color,#dd8448),0 0 48px var(--ef-color,#dd8448)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="toolbar">
+    <div class="brand"><div class="brand-title">Эпичная битва магов: КРУТАГИДОН</div><div class="brand-sub">Scorncrew Edition</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btn-open-log" class="btn btn-ghost" type="button">📜 Летопись</button>
+      <button id="btn-finish" class="btn btn-cyan" type="button">⛔ Закончить игру</button>
+      <button id="btn-new" class="btn btn-sky" type="button">⟳ Новая партия</button>
+    </div>
+  </div>
+
+  <!-- Создание мага -->
+  <div id="err" class="banner" style="display:none;background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.5);">JS ошибка</div>
+  <div class="panel">
+    <div class="grid g-6">
+      <div style="grid-column:span 5">
+        <label>Имя мага</label>
+        <input id="in-name" type="text" placeholder="Например: Мордок">
+      </div>
+      <div style="display:flex;align-items:end">
+        <button id="btn-add" class="btn btn-green" style="width:100%" type="button">＋ Призвать мага</button>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:8px">Стартовые HP: 20 • Максимум: 25</div>
+  </div>
+
+  <div id="status" class="banner" style="display:none">Игра завершена. Нажмите «Новая партия», чтобы начать заново.</div>
+  <div id="cards" class="cards"></div>
+</div>
+
+<!-- Летопись -->
+<div id="logdrawer" class="logdrawer">
+  <div class="log panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;position:sticky;top:-14px;background:var(--panel);padding-top:6px">
+      <h4>📜 Летопись битвы</h4>
+      <div style="display:flex;gap:8px">
+        <button id="btn-clear-log" class="btn btn-ghost" type="button">Очистить лог</button>
+        <button id="btn-close-log" class="btn btn-ghost" type="button">Закрыть</button>
+      </div>
+    </div>
+    <ul id="log"></ul>
+  </div>
+</div>
+
+<!-- Модал: выбор отрицательного жетона при смерти -->
+<div id="death-modal" class="modal" aria-hidden="true" style="position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)">
+  <div class="modal-card" style="background:var(--panel);border:1px solid var(--panel-b);border-radius:16px;padding:16px;width:min(520px,92vw)">
+    <div class="modal-title" style="font-weight:900;font-size:18px;margin-bottom:8px">⚰️ <span id="dm-name"></span> пал! Выберите жетон стихии</div>
+    <div class="mini">
+      <div class="row-mini" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Стихия</label><select id="dm-elem"><option>Порча</option><option>Мрак</option><option>Угар</option><option>Кумар</option><option>Трава</option></select></div>
+        <div class="field"><label>Значение</label><select id="dm-val"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button id="dm-confirm" type="button" class="btn btn-cyan">Добавить жетон и возродить</button></div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('error', (e)=>{ const b=document.getElementById('err'); if(b){ b.style.display='block'; b.textContent = 'JS ошибка: ' + (e?.message||'см. консоль'); } console.error('JS error:', e); });
+
+document.addEventListener('DOMContentLoaded', function(){
+  "use strict";
+  const LS = "kruta-state-preview-neon-fix";
+  const now = ()=> new Date().toLocaleTimeString();
+  const load = ()=>{ try{return JSON.parse(localStorage.getItem(LS));}catch{return null;} };
+  const save = ()=>{ try{localStorage.setItem(LS, JSON.stringify(state));}catch{} };
+  const on = (id,ev,fn)=>{ const el=document.getElementById(id); if(el){ el.addEventListener(ev,fn); try{ el.dataset.bound='1'; }catch{} } };
+
+  let state = load() || { players:[], log:[], finished:false };
+  if(!state.players) state.players=[]; if(!state.log) state.log=[];
+  if(state.finished && state.players.length===0) state.finished=false;
+
+  const MAX_HP = 25, START_HP = 20;
+  const ELEMS = { 'Порча':{color:'#a78bfa', icon:'🟣'}, 'Мрак':{color:'#e5e7eb', icon:'☠️'}, 'Угар':{color:'#f97316', icon:'🔥'}, 'Кумар':{color:'#60a5fa', icon:'🦀'}, 'Трава':{color:'#22c55e', icon:'🌿'} };
+  const PALETTE = ['#22c55e','#60a5fa','#fbbf24','#22d3ee','#fb7185','#a78bfa','#39FF14','#7DF9FF','#FF00FF','#FF6EC7','#FF5F1F','#00FFC6','#7FFF00','#FFD300','#9D00FF','#00FF9F'];
+
+  // DOM
+  const $cards = document.getElementById('cards');
+  const $log = document.getElementById('log');
+  const $status = document.getElementById('status');
+  const $logdrawer = document.getElementById('logdrawer');
+
+  // utils
+  const hexA=(h,a)=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);if(!m) return h; const r=parseInt(m[1],16),g=parseInt(m[2],16),b=parseInt(m[3],16);return `rgba(${r},${g},${b},${a})`;};
+  const sumTokens=p=> (p.tokens||[]).reduce((acc,t)=> acc + (typeof t==='number'? t : (t.value||0)), 0);
+  const detailTokens=p=> (p.tokens||[]).map(t=> typeof t==='number'? (t>0?`+${t}`:`${t}`) : (t.kind==='kill'? `+${t.value}` : `${(ELEMS[t.elem]||{}).icon||'✦'} ${-Math.abs(t.value)}`)).join(', ');
+  const paletteButtonsHTML=()=> PALETTE.map(c=>`<button class="color-opt js-color-opt" data-color="${c}" style="--c:${c}"></button>`).join('');
+  const sanitizeInt=(v,def=1)=>{ let n=parseInt(v,10); if(!Number.isFinite(n) || n<=0) n=def; return Math.min(999,Math.max(1,n)); };
+
+  function render(){ renderCards(); renderLog(); $status.style.display = state.finished? 'block':'none'; }
+
+  function renderCards(){
+    if(state.players.length===0){ $cards.innerHTML='<div class="panel muted">Пока нет магов. Призовите первого выше.</div>'; return; }
+    $cards.innerHTML = state.players.map(p=>{
+      const dead = !!p.dead || p.hp<=0;
+      const hpText = `${p.hp} / ${MAX_HP}`;
+      const balls = Array.from({length: MAX_HP}, (_,i)=>{
+        const filled = i < p.hp; const f = filled?100:0; const d=(i*0.05).toFixed(2);
+        return `<span class=\"ball\" style=\"--f:${f}; --c:${p.color}; --d:${d}s\"></span>`;
+      }).join('');
+      const disabled = state.finished || dead ? 'disabled' : '';
+      const total = sumTokens(p);
+      const tokens = (p.tokens||[]).map((t,i)=>{
+        if(typeof t==='number'){ const v=t; const sign=v>0?'+':''; return `<span class=\"token\" data-idx=\"${i}\">🏆 <b>${sign}${v}</b> <button class=\"x js-del-token\" type=\"button\">×</button></span>`; }
+        if(t.kind==='kill') return `<span class=\"token\" data-idx=\"${i}\">🏆 <b>+${t.value}</b> <button class=\"x js-del-token\" type=\"button\">×</button></span>`;
+        if(t.kind==='element') return `<span class=\"token\" data-idx=\"${i}\"><span style=\"color:${(ELEMS[t.elem]||{}).color||'#fff'}\">${(ELEMS[t.elem]||{}).icon||'✦'}</span> <b>${t.value}</b> <button class=\"x js-del-token\" type=\"button\">×</button></span>`;
+        return '';
+      }).join('');
+      const elemNames = (p.tokens||[]).filter(t=> typeof t!=='number' && t.kind==='element').map(t=> t.elem);
+      const elemRow = elemNames.length? `<div class=\"elem-stack\">${elemNames.map(el=>`<span class=\"elem-badge\" data-elem=\"${el}\">${(ELEMS[el]||{}).icon || '✦'}</span>`).join('')}</div>` : '';
+      const palette = paletteButtonsHTML();
+
+      return `
+        <div class=\"card ${dead?'dead':''}\" data-id=\"${p.id}\" style=\"--ef-color:${p.color}; border-color:${hexA(p.color,.8)}\">
+          <div class=\"card-body\">
+            <div class=\"card-top\">
+              <div class=\"name-row\">
+                <div class=\"color-picker\" style=\"--c:${p.color}\">
+                  <button class=\"color-dot js-color-dot\" title=\"Цвет\" type=\"button\"></button>
+                  <div class=\"color-pop\">${palette}</div>
+                </div>
+                <div class=\"name\">${p.name}</div>
+              </div>
+              <button class=\"close js-remove\" type=\"button\">×</button>
+            </div>
+
+            <div class=\"hp\"><span class=\"hp-text\">${hpText}</span></div>
+            <div class=\"hpballs\">${balls}</div>
+            ${elemRow}
+
+            <div class=\"mini\">
+              <div class=\"row-mini\" style=\"grid-template-columns:1fr auto 1fr auto\"> 
+                <div class=\"field\"><input class=\"js-dmg\" type=\"number\" placeholder=\"урон\" ${disabled}></div>
+                <button class=\"btn btn-red btn-xs js-apply-dmg\" type=\"button\" ${disabled}>−</button>
+                <div class=\"field\"><input class=\"js-heal\" type=\"number\" placeholder=\"хил\" ${disabled}></div>
+                <button class=\"btn btn-green btn-xs js-apply-heal\" type=\"button\" ${disabled}>+</button>
+              </div>
+            </div>
+
+            <div class=\"tokens panel\" style=\"padding:10px\">
+              <div class=\"mini\">
+                <div class=\"row-mini\" style=\"grid-template-columns:auto 1fr auto\">
+                  <div class=\"muted\" style=\"padding:6px 10px\">🏆</div>
+                  <div class=\"field\"><select class=\"js-kill-val\" ${state.finished?'disabled':''}><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+                  <button class=\"btn btn-ghost btn-xs js-add-kill\" type=\"button\" ${state.finished?'disabled':''}>Добавить</button>
+                </div>
+              </div>
+              <div class=\"tokens-line\">${tokens || '<span class=\"muted\">Жетонов пока нет</span>'}</div>
+              <div class=\"total\">Итого очков: <span class=\"v-cyan\">${total}</span></div>
+              <div class=\"details\">Подробно: ${detailTokens(p) || '—'}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderLog(){
+    $log.innerHTML = state.log.map(e=>{
+      const t = `<span class=\\"muted\\">[${e.t}]</span>`;
+      if(e.kind==='damage' || e.kind==='heal'){
+        const cls = e.kind==='damage'?'v-red':'v-green'; const sign = e.kind==='damage'?'-':'+';
+        return `<li>${t} <b>${e.name}</b> ${e.kind==='damage'?'получил урон':'исцелился'} <span class=\\"${cls}\\">${sign}${e.value}</span> <span class=\\"muted\\">(HP: ${e.before} → ${e.after})</span></li>`;
+      }
+      if(e.kind==='token-add'){
+        if(e.token && e.token.kind==='element') return `<li>${t} <b>${e.name}</b> получил <b>жетон стихии</b> ${e.token.icon||''} на <span class=\\"v-cyan\\">${e.token.value}</span> — итог очков: <b>${e.total}</b></li>`;
+        return `<li>${t} <b>${e.name}</b> получил <b>жетон за убийство</b> на <span class=\\"v-cyan\\">+${e.token.value}</span> — итог очков: <b>${e.total}</b></li>`;
+      }
+      if(e.kind==='token-del') return `<li>${t} Удалён жетон у <b>${e.name}</b> на <span class=\\"v-cyan\\">${e.value}</span> (итого: <b>${e.total}</b>)</li>`;
+      if(e.kind==='finish') return `<li>${t} <b>Игра завершена</b>. ${e.msg||''}</li>`;
+      return `<li>${t} ${e.msg||''}</li>`; }).join('');
+  }
+
+  function addWizard(){
+    if(state.finished && state.players.length>0) return;
+    const nameEl=document.getElementById('in-name');
+    let name=(nameEl?.value||'').trim();
+    if(!name){ const n=(state.players?.length||0)+1; name=`Маг ${n}`; }
+    const color='#22c55e';
+    const p={ id: String(Date.now())+Math.random().toString(36).slice(2), name, baseHp:START_HP, hp:START_HP, tokens:[], color, dead:false };
+    state.players.push(p);
+    state.log.unshift({t:now(), kind:'system', msg:`Призван маг: ${name}`});
+    save(); render(); if(nameEl) nameEl.value='';
+  }
+
+  function applyHP(pid, kind, val){
+    const n = sanitizeInt(val, 1);
+    if(state.finished) return;
+    const p=state.players.find(x=>x.id===pid); if(!p) return;
+    const before=p.hp; let after=before;
+    if(kind==='damage'){
+      after = Math.max(0, before - n);
+      p.hp = after;
+      if(before>0 && after<=0){
+        p.dead = true;
+        state.log.unshift({ t: now(), kind, name:p.name, value:n, before, after });
+        save(); render(); openDeathModal(pid); return;
+      }
+    } else {
+      after = Math.min(MAX_HP, before + n);
+      p.hp = after;
+    }
+    state.log.unshift({ t: now(), kind, name:p.name, value:n, before, after });
+    save(); render();
+  }
+
+  function addTokenKill(pid,val){
+    const n = sanitizeInt(val, 1);
+    if(state.finished) return;
+    const p=state.players.find(x=>x.id===pid); if(!p) return;
+    const token={kind:'kill',value:n};
+    p.tokens = p.tokens || [];
+    p.tokens.push(token);
+    state.log.unshift({t:now(),kind:'token-add',name:p.name,token,total:sumTokens(p)});
+    save(); render();
+  }
+
+  function delToken(pid,idx){
+    const p=state.players.find(x=>x.id===pid); if(!p||!p.tokens) return;
+    if(idx<0||idx>=p.tokens.length) return;
+    const val=(typeof p.tokens[idx]==='number')? p.tokens[idx] : (p.tokens[idx]?.value||0);
+    p.tokens.splice(idx,1);
+    state.log.unshift({t:now(),kind:'token-del',name:p.name,value:val,total:sumTokens(p)});
+    save(); render();
+  }
+
+  function newGame(){ state.players = state.players.map(p=>({...p,hp:START_HP,tokens:[],dead:false})); state.log=[]; state.finished=false; save(); render(); }
+  function finishGame(){ if(state.finished) return; state.finished=true; state.log.unshift({t:now(),kind:'finish',msg:'Финиш по кнопке. Жетоны исчерпаны/игроки решили закончить.'}); save(); render(); }
+
+  function openDeathModal(pid){ const p=state.players.find(x=>x.id===pid); if(!p) return; const m=document.getElementById('death-modal'); m.dataset.pid=pid; document.getElementById('dm-name').textContent=p.name; m.style.display='flex'; }
+  function closeDeathModal(){ document.getElementById('death-modal').style.display='none'; }
+
+  // Верхняя панель
+  on('btn-add','click', (e)=>{ e.preventDefault(); addWizard(); });
+  const $nameIn = document.getElementById('in-name'); if($nameIn){ $nameIn.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); addWizard(); } }); }
+  on('btn-new','click', (e)=>{ e.preventDefault(); newGame(); });
+  on('btn-finish','click', (e)=>{ e.preventDefault(); finishGame(); });
+  on('btn-clear-log','click', (e)=>{ e.preventDefault(); state.log=[]; save(); renderLog(); });
+  on('btn-close-log','click', ()=>{ $logdrawer.classList.remove('open'); });
+  on('btn-open-log','click', ()=>{ $logdrawer.classList.add('open'); });
+
+  // Модал смерти
+  on('dm-confirm','click', (e)=>{
+    e.preventDefault();
+    const m = document.getElementById('death-modal');
+    const pid = m?.dataset?.pid;
+    const elem = (document.getElementById('dm-elem')||{}).value || 'Порча';
+    const val = sanitizeInt((document.getElementById('dm-val')||{}).value || 1, 1);
+    const p = state.players.find(x=>x.id===pid);
+    if(!p) return closeDeathModal();
+    const token = { kind:'element', elem, value: -Math.abs(val), icon:(ELEMS[elem]||{}).icon };
+    p.tokens = p.tokens || [];
+    p.tokens.push(token);
+    p.hp = START_HP; p.dead = false;
+    state.log.unshift({ t: now(), kind:'token-add', name:p.name, token, total: sumTokens(p) });
+    state.log.unshift({ t: now(), kind:'system', msg:`${p.name} возрождён до ${START_HP} HP` });
+    save(); closeDeathModal(); render();
+  });
+
+  // Делегирование на карточках
+  $cards.addEventListener('click', (e)=>{
+    const card = e.target.closest('.card'); if(!card) return; const id = card.getAttribute('data-id');
+    if(e.target.classList.contains('js-color-dot')){ const picker=e.target.closest('.color-picker'); if(picker) picker.classList.toggle('open'); return; }
+    if(e.target.classList.contains('js-color-opt')){ const color=e.target.dataset.color; const p=state.players.find(x=>x.id===id); if(p){ p.color=color; save(); render(); } return; }
+    if(e.target.classList.contains('js-remove')){ const i=state.players.findIndex(x=>x.id===id); if(i>=0){ const name=state.players[i].name; state.players.splice(i,1); state.log.unshift({t:now(),kind:'system',msg:`Удалён: ${name}`}); save(); render(); } return; }
+    if(e.target.classList.contains('js-apply-dmg')){ const inp = card.querySelector('.js-dmg'); const v = inp && inp.value ? inp.value : 1; if(inp) inp.value=''; applyHP(id,'damage', v); return; }
+    if(e.target.classList.contains('js-apply-heal')){ const inp = card.querySelector('.js-heal'); const v = inp && inp.value ? inp.value : 1; if(inp) inp.value=''; applyHP(id,'heal', v); return; }
+    if(e.target.classList.contains('js-add-kill')){ const sel = card.querySelector('.js-kill-val'); const v = sel && sel.value ? sel.value : 1; addTokenKill(id, v); return; }
+    if(e.target.classList.contains('js-del-token')){ const idx = Number(e.target.closest('.token').getAttribute('data-idx')); delToken(id, idx); return; }
+  });
+
+  // Fallback делегирование: если по какой-то причине прямые хендлеры не навесились
+  document.body.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.dataset && btn.dataset.bound==='1') return; // прямой обработчик есть
+    const id = btn.id;
+    if(id==='btn-add'){ e.preventDefault(); addWizard(); return; }
+    if(id==='btn-new'){ e.preventDefault(); newGame(); return; }
+    if(id==='btn-finish'){ e.preventDefault(); finishGame(); return; }
+    if(id==='btn-open-log'){ e.preventDefault(); document.getElementById('logdrawer').classList.add('open'); return; }
+    if(id==='btn-close-log'){ e.preventDefault(); document.getElementById('logdrawer').classList.remove('open'); return; }
+    if(id==='btn-clear-log'){ e.preventDefault(); state.log=[]; save(); renderLog(); return; }
+    if(id==='dm-confirm'){
+      e.preventDefault();
+      const m = document.getElementById('death-modal');
+      const pid = m?.dataset?.pid;
+      const elem = (document.getElementById('dm-elem')||{}).value || 'Порча';
+      const val = parseInt((document.getElementById('dm-val')||{}).value || '1',10);
+      const p = state.players.find(x=>x.id===pid);
+      if(!p) return; const token={kind:'element', elem, value:-Math.abs(val), icon:(ELEMS[elem]||{}).icon};
+      p.tokens=p.tokens||[]; p.tokens.push(token); p.hp=START_HP; p.dead=false;
+      state.log.unshift({ t: now(), kind:'token-add', name:p.name, token, total: sumTokens(p) });
+      state.log.unshift({ t: now(), kind:'system', msg:`${p.name} возрождён до ${START_HP} HP` });
+      save(); m.style.display='none'; render(); return;
+    }
+  });
+
+  // Enter в полях урона/хила
+  $cards.addEventListener('keydown', (e)=>{
+    const input = e.target; if(!(input instanceof HTMLInputElement)) return;
+    const card = input.closest('.card'); if(!card) return; const id = card.getAttribute('data-id');
+    if(input.classList.contains('js-dmg') || input.classList.contains('js-heal')){
+      if(e.key==='Enter'){
+        e.preventDefault();
+        const isDmg = input.classList.contains('js-dmg');
+        const v = input.value || 1; input.value='';
+        applyHP(id, isDmg?'damage':'heal', v);
+      }
+    }
+  });
+
+  render();
+});
+</script>
+
+<!-- SVG-фильтр для электрической рамки (один раз на страницу) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="turbulent-displace" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="10" result="n1" seed="1" />
+      <feOffset in="n1" dx="0" dy="0" result="o1">
+        <animate attributeName="dy" values="700; 0" dur="6s" repeatCount="indefinite" calcMode="linear" />
+      </feOffset>
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="10" result="n2" seed="1" />
+      <feOffset in="n2" dx="0" dy="0" result="o2">
+        <animate attributeName="dy" values="0; -700" dur="6s" repeatCount="indefinite" calcMode="linear" />
+      </feOffset>
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="10" result="n3" seed="2" />
+      <feOffset in="n3" dx="0" dy="0" result="o3">
+        <animate attributeName="dx" values="490; 0" dur="6s" repeatCount="indefinite" calcMode="linear" />
+      </feOffset>
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="10" result="n4" seed="2" />
+      <feOffset in="n4" dx="0" dy="0" result="o4">
+        <animate attributeName="dx" values="0; -490" dur="6s" repeatCount="indefinite" calcMode="linear" />
+      </feOffset>
+      <feComposite in="o1" in2="o2" result="p1" />
+      <feComposite in="o3" in2="o4" result="p2" />
+      <feBlend in="p1" in2="p2" mode="color-dodge" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="30" xChannelSelector="R" yChannelSelector="B" />
+    </filter>
+  </defs>
+</svg>
+</body>
+</html>
